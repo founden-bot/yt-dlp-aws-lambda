@@ -73,6 +73,7 @@ curl --aws-sigv4 "aws:amz:eu-west-1:lambda" --user "$AWS_ACCESS_KEY_ID:$AWS_SECR
 YouTube turns the addresses of AWS and most other clouds away with this message, whatever yt-dlp version you run. The function saves what
 the sites still give free. For the rest, give it a key: those videos then come through
 [Suprsonic's video download API](https://suprsonic.ai/apis/video-download?utm_source=yt-dlp-aws-lambda&utm_medium=readme).
+Other player clients, a browser's fingerprint and PO tokens are [tried on cloud machines every Monday](https://github.com/founden-bot/yt-dlp-fixes-tested).
 
 ```bash
 sam deploy --parameter-overrides SuprsonicApiKey=omk_...
