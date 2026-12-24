@@ -1,0 +1,96 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Downloads videos with yt-dlp and saves them in S3. YouTube, TikTok, Instagram, Facebook, X and other sites.
+
+Parameters:
+  SuprsonicApiKey:
+    Type: String
+    Default: ""
+    NoEcho: true
+    Description: For the videos their sites refuse to AWS, which on YouTube is most. Left empty, only what the sites give free is saved.
+  KeepDays:
+    Type: Number
+    Default: 30
+    Description: After how many days a video leaves the bucket.
+  AtOnce:
+    Type: Number
+    Default: 10
+    MinValue: 2
+    Description: How many videos of the queue are downloaded at the same time.
+
+Resources:
+  Videos:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire
+            Status: Enabled
+            ExpirationInDays: !Ref KeepDays
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+
+  NotDownloaded:
+    Type: AWS::SQS::Queue
+    Properties:
+      MessageRetentionPeriod: 1209600
+
+  Links:
+    Type: AWS::SQS::Queue
+    Properties:
+      VisibilityTimeout: 5400
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt NotDownloaded.Arn
+        maxReceiveCount: 3
+
+  Downloader:
+    Type: AWS::Serverless::Function
+    Metadata:
+      Dockerfile: Dockerfile
+      DockerContext: src
+      DockerTag: latest
+    Properties:
+      PackageType: Image
+      Architectures: [x86_64]
+      Timeout: 900
+      MemorySize: 2048
+      EphemeralStorage:
+        Size: 6144
+      Environment:
+        Variables:
+          BUCKET: !Ref Videos
+          SUPRSONIC_API_KEY: !Ref SuprsonicApiKey
+      Policies:
+        - S3CrudPolicy:
+            BucketName: !Ref Videos
+      FunctionUrlConfig:
+        AuthType: AWS_IAM
+      Events:
+        Link:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt Links.Arn
+            BatchSize: 1
+            FunctionResponseTypes: [ReportBatchItemFailures]
+            ScalingConfig:
+              MaximumConcurrency: !Ref AtOnce
+
+Outputs:
+  Function:
+    Value: !Ref Downloader
+  FunctionUrl:
+    Value: !GetAtt DownloaderUrl.FunctionUrl
+  Bucket:
+    Value: !Ref Videos
+  Queue:
+    Value: !Ref Links
+  NotDownloaded:
+    Description: Links that failed three times.
+    Value: !Ref NotDownloaded

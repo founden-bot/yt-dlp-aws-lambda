@@ -1,0 +1,79 @@
+name: On Amazon's Lambda image
+
+# Builds the function as `sam build` does and runs it the way Lambda does: in Amazon's own image, with everything but /tmp
+# read-only. S3 is a stand-in. The machine is a cloud server, so YouTube treats it as it treats AWS.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "20 7 * * 1" # yt-dlp changes often: a Monday run says when something here breaks
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -q -r src/requirements.txt boto3 "moto[s3]" pytest cfn-lint
+      - run: python -m pytest -q tests
+      - run: cfn-lint template.yaml
+
+  lambda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: sam build && docker images
+        env:
+          SAM_CLI_TELEMETRY: "0"
+      - run: |
+          pip install -q "moto[server,s3]" boto3
+          moto_server -H 127.0.0.1 -p 5000 > moto.log 2>&1 &
+          for try in $(seq 20); do curl -s -o /dev/null http://127.0.0.1:5000/moto-api/ && break; sleep 1; done
+          export AWS_ENDPOINT_URL_S3=http://127.0.0.1:5000 AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_DEFAULT_REGION=us-east-1
+          python -c "import boto3; boto3.client('s3').create_bucket(Bucket='videos')"
+          start() {
+            docker run -d --name "$1" --network host --read-only --tmpfs /tmp:size=2g --memory 2048m -e BUCKET=videos -e SUPRSONIC_API_KEY="$3" \
+              -e AWS_ENDPOINT_URL_S3 -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_DEFAULT_REGION -e AWS_REGION=us-east-1 \
+              --entrypoint /usr/local/bin/aws-lambda-rie downloader:latest --runtime-interface-emulator-address "127.0.0.1:$2" \
+              --runtime-api-address "127.0.0.1:$(($2 + 100))" /lambda-entrypoint.sh app.handler
+          }
+          start alone 9001 ""
+          start helped 9002 "$SUPRSONIC_API_KEY"
+          sleep 3
+          { echo "| Video | AWS's image alone | With a key |"; echo "|---|---|---|"; } > table.md
+          got=0
+          for link in "https://archive.org/details/lstrike" "https://www.youtube.com/watch?v=jNQXAC9IVRw" "https://www.youtube.com/shorts/k5Z7sFwFF7Q" "https://www.tiktok.com/@scout2015/video/6718335390845095173"; do
+            row="| $link"
+            for port in 9001 9002; do
+              if [ $port = 9002 ] && [ -z "$SUPRSONIC_API_KEY" ]; then row="$row | not asked"; continue; fi
+              curl -s -m 600 "http://127.0.0.1:$port/2015-03-31/functions/function/invocations" -d "{\"url\": \"$link\", \"quality\": \"360\"}" > answer.json
+              row="$row | $(python3 -c '
+          import json, urllib.request
+          answer = json.load(open("answer.json"))
+          if answer.get("status") == "done":
+              size = len(urllib.request.urlopen(answer["download_url"]).read())
+              assert size == answer["bytes"] > 100000, answer
+              print(f"{size / 1024 / 1024:.1f} MB in S3, {answer["credits"]} credits")
+          else:
+              print(str(answer.get("error") or answer)[:120])')"
+              if grep -q '"status": "done"' answer.json; then got=$((got + 1)); fi
+            done
+            echo "$row |" >> table.md
+          done
+          cat table.md | tee -a "$GITHUB_STEP_SUMMARY"
+          docker logs alone 2>&1 | tail -20
+          if [ -n "$SUPRSONIC_API_KEY" ]; then test $got -ge 5; else test $got -ge 1; fi
+        env:
+          SUPRSONIC_API_KEY: ${{ github.event_name != 'schedule' && secrets.SUPRSONIC_API_KEY || '' }}
