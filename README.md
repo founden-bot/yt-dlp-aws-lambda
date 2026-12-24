@@ -95,7 +95,7 @@ and needs no card. 500 credits are $9 once and do not expire: about 166 videos. 
 |---|---|
 | A function stops after 15 minutes | The time limit is set to those 15 minutes. A film of a few hours in 1080p can need more: ask for `720` or `480`. |
 | Only `/tmp` can be written to, 512 MB unless you ask for more | yt-dlp, Deno and FFmpeg keep everything there, it is set to 6 GB, and it is emptied after each video |
-| A zipped function is at most 250 MB, too small for yt-dlp with FFmpeg and Deno | A container image, which may be 10 GB |
+| A zipped function is at most 250 MB, which yt-dlp with FFmpeg and Deno hardly fits | A container image, which may be 10 GB |
 | An answer is at most 6 MB | The video goes to S3, and the answer holds its place and a link |
 
 yt-dlp changes with the sites. When one stops working, `sam build && sam deploy` brings the newest version.
