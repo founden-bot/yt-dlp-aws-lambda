@@ -82,7 +82,7 @@ sam deploy --parameter-overrides SuprsonicApiKey=omk_...
 | | |
 |---|---|
 | A video its site gives to Lambda | nothing, the key is not used |
-| A video through the key | 3 credits, whatever its length (up to 3 hours and 2 GB) |
+| A video through the key | 3 credits, whatever its length (up to 12 hours and 2 GB) |
 | Its sound only | 2 credits |
 | A video that does not arrive | nothing |
 
