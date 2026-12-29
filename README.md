@@ -15,6 +15,13 @@ sam build && sam deploy --guided
 This needs the [AWS SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html) and
 Docker. SAM prints the names of the function, the bucket and the queue at the end.
 
+## Without a function of your own
+
+When all you want is the video in your bucket, one call does it from any machine, with nothing to deploy and no 15-minute limit: sign
+an address in your bucket and send it along as `upload_url`. [youtube-to-s3](https://github.com/founden-bot/youtube-to-s3) is a small
+Python script for that, for one video or a list, on S3, R2, B2 and other storage. This function is for running yt-dlp in your own AWS
+account, free wherever a site answers it.
+
 ## One video
 
 ```bash
