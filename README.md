@@ -17,7 +17,7 @@ Docker. SAM prints the names of the function, the bucket and the queue at the en
 
 ## Without a function of your own
 
-When all you want is the video in your bucket, one call does it from any machine, with nothing to deploy and no 15-minute limit: sign
+When all you want is the video in your bucket, one call does it from any machine, with nothing to deploy and no time limit to watch: sign
 an address in your bucket and send it along as `upload_url`. [youtube-to-s3](https://github.com/founden-bot/youtube-to-s3) is a small
 Python script for that, for one video or a list, on S3, R2, B2 and other storage. This function is for running yt-dlp in your own AWS
 account, free wherever a site answers it.
@@ -101,7 +101,7 @@ and needs no card. 500 credits are $9 once, valid for 12 months: about 166 video
 
 | Lambda | Here |
 |---|---|
-| A function stops after 15 minutes | The time limit is set to those 15 minutes. A film of a few hours in 1080p can need more: ask for `720` or `480`. |
+| A function stops after [30 minutes](https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html) at most | The limit is set to 15 minutes, enough for most videos. For a film of a few hours, raise `Timeout` in `template.yaml` to 1800, or ask for `720` or `480`. |
 | Only `/tmp` can be written to, 512 MB unless you ask for more | yt-dlp, Deno and FFmpeg keep everything there, it is set to 6 GB, and it is emptied after each video |
 | A zipped function is at most 250 MB, which yt-dlp with FFmpeg and Deno hardly fits | A container image, which may be 10 GB |
 | An answer is at most 6 MB | The video goes to S3, and the answer holds its place and a link |
