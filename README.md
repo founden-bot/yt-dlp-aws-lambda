@@ -87,7 +87,7 @@ sam deploy --parameter-overrides SuprsonicApiKey=omk_...
 | A video that does not arrive | nothing |
 
 [A key](https://suprsonic.ai/get-api-key?utm_source=yt-dlp-aws-lambda&utm_medium=readme) comes with 25 free credits, enough for 8 videos,
-and needs no card. 500 credits are $9 once and do not expire: about 166 videos. 2,500 are $29: about 833, and 23,000 are $250: about 7,666
+and needs no card. 500 credits are $9 once, valid for 12 months: about 166 videos. 2,500 are $29: about 833, and 23,000 are $250: about 7,666
 ([prices](https://suprsonic.ai/plans?utm_source=yt-dlp-aws-lambda&utm_medium=readme)).
 
 ## What Lambda allows, and what this does about it
