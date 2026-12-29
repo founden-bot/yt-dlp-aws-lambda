@@ -20,7 +20,8 @@ Docker. SAM prints the names of the function, the bucket and the queue at the en
 When all you want is the video in your bucket, one call does it from any machine, with nothing to deploy and no time limit to watch: sign
 an address in your bucket and send it along as `upload_url`. [youtube-to-s3](https://github.com/founden-bot/youtube-to-s3) is a small
 Python script for that, for one video or a list, on S3, R2, B2 and other storage. This function is for running yt-dlp in your own AWS
-account, free wherever a site answers it.
+account, free wherever a site answers it. [Four ways to bring a video into S3, tested](https://suprsonic.ai/articles/save-youtube-video-to-s3-python?utm_source=yt-dlp-aws-lambda&utm_medium=readme)
+says when to use which.
 
 ## One video
 
